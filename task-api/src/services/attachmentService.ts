@@ -40,28 +40,36 @@ export const createAttachment = async (
   userRole: string,
   file: Express.Multer.File
 ) => {
-  await checkTaskAndProjectAccess(taskId, userId, userRole);
+  try {
+    await checkTaskAndProjectAccess(taskId, userId, userRole);
 
-  const fileUrl = `/uploads/${file.filename}`;
+    const fileUrl = `/uploads/${file.filename}`;
 
-  const attachment = await attachmentRepository.createAttachment({
-    taskId,
-    uploadedBy: userId,
-    filename: file.originalname,
-    url: fileUrl,
-    fileType: file.mimetype,
-    fileSize: file.size,
-  });
+    const attachment = await attachmentRepository.createAttachment({
+      taskId,
+      uploadedBy: userId,
+      filename: file.originalname,
+      url: fileUrl,
+      fileType: file.mimetype,
+      fileSize: file.size,
+    });
 
-  // Catat riwayat aktivitas otomatis
-  await activityRepository.createActivity(
-    taskId,
-    userId,
-    'ATTACHMENT_UPLOADED',
-    `mengunggah lampiran baru: "${file.originalname}"`
-  );
+    // Catat riwayat aktivitas otomatis
+    await activityRepository.createActivity(
+      taskId,
+      userId,
+      'ATTACHMENT_UPLOADED',
+      `mengunggah lampiran baru: "${file.originalname}"`
+    );
 
-  return attachment;
+    return attachment;
+  } catch (error) {
+    // Hapus file fisik jika otorisasi/penyimpanan gagal agar tidak menjadi file yatim di disk
+    if (file?.path) {
+      await fs.promises.unlink(file.path).catch(() => null);
+    }
+    throw error;
+  }
 };
 
 export const deleteAttachment = async (id: string, userId: string, userRole: string) => {

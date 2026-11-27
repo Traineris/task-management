@@ -1,6 +1,7 @@
 import { StatusCodes } from 'http-status-codes';
 import * as sprintRepository from '../repositories/sprintRepository';
 import * as projectRepository from '../repositories/projectRepository';
+import * as taskRepository from '../repositories/taskRepository';
 import { CreateSprintInput, UpdateSprintInput } from '../validations/sprintValidation';
 import { CustomError } from '../utils/customError';
 
@@ -66,6 +67,7 @@ export const deleteSprint = async (id: string, userId: string, userRole: string)
   }
 
   await checkProjectAccess(sprint.projectId.toString(), userId, userRole, true);
+  await taskRepository.clearSprintFromTasks(id);
   await sprintRepository.deleteSprint(id);
   return { message: 'Sprint berhasil dihapus' };
 };

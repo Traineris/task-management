@@ -83,3 +83,7 @@ export const deleteTasksByProjectId = async (projectId: string): Promise<void> =
   await TaskModel.deleteMany({ projectId });
 };
 
+export const clearSprintFromTasks = async (sprintId: string): Promise<void> => {
+  await TaskModel.updateMany({ sprintId }, { $set: { sprintId: null } });
+};
+

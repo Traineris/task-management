@@ -9,7 +9,8 @@ class ApiClient {
 
   public async request<T = any>(
     endpoint: string,
-    options: RequestInit = {}
+    options: RequestInit = {},
+    isRetry = false
   ): Promise<ApiResponse<T>> {
     const token = this.getToken();
     const headers: Record<string, string> = {
@@ -30,12 +31,21 @@ class ApiClient {
       headers,
     });
 
-    const data = await response.json();
+    let data: any = {};
+    const contentType = response.headers.get('content-type') || '';
+    if (response.status !== 204 && contentType.includes('application/json')) {
+      try {
+        data = await response.json();
+      } catch {
+        data = {};
+      }
+    }
 
     if (!response.ok) {
-      // Jika token expired (401 Unauthorized), coba silent refresh token secara otomatis
+      // Jika token expired (401 Unauthorized), coba silent refresh token maksimal 1 kali
       if (
         response.status === 401 &&
+        !isRetry &&
         !endpoint.includes('/auth/login') &&
         !endpoint.includes('/auth/refresh-token')
       ) {
@@ -47,14 +57,14 @@ class ApiClient {
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ refreshToken }),
             });
-            const refreshData = await refreshRes.json();
+            const refreshData = await refreshRes.json().catch(() => ({}));
             if (refreshRes.ok && refreshData.success && refreshData.data?.token) {
               localStorage.setItem('task_token', refreshData.data.token);
               if (refreshData.data.refreshToken) {
                 localStorage.setItem('task_refresh_token', refreshData.data.refreshToken);
               }
-              // Ulangi request dengan access token baru
-              return this.request<T>(endpoint, options);
+              // Ulangi request sekali dengan access token baru
+              return this.request<T>(endpoint, options, true);
             }
           } catch {
             // Lanjut ke auto-logout jika refresh gagal
@@ -66,7 +76,7 @@ class ApiClient {
         localStorage.removeItem('task_user');
         window.dispatchEvent(new Event('auth:unauthorized'));
       }
-      throw new Error(data.message || 'Terjadi kesalahan pada server');
+      throw new Error(data.message || `Terjadi kesalahan pada server (${response.status})`);
     }
 
     return data;

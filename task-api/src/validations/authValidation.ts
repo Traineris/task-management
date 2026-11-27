@@ -38,7 +38,6 @@ export const updateProfileSchema = z.object({
   name: z.string().min(2, 'Nama minimal 2 karakter').optional(),
   avatar: z.string().url('Format URL avatar tidak valid').optional(),
   jobTitle: z.string().optional(),
-  role: z.enum(['USER', 'ADMIN']).optional(),
 });
 
 export const changePasswordSchema = z.object({

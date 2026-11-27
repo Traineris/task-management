@@ -74,6 +74,10 @@ export const sendOtpEmail = async (to: string, otpCode: string): Promise<boolean
     }
   }
 
-  logger.warn(`[EmailService] Neither RESEND_API_KEY nor SMTP is configured. OTP code [${otpCode}] for ${to} not sent via email.`);
+  if (env.NODE_ENV === 'production') {
+    logger.warn(`[EmailService] Neither RESEND_API_KEY nor SMTP is configured. OTP email for ${to} was not sent.`);
+  } else {
+    logger.warn(`[EmailService] Neither RESEND_API_KEY nor SMTP is configured. OTP code [${otpCode}] for ${to} not sent via email.`);
+  }
   return false;
 };

@@ -57,14 +57,20 @@ export const updatePassword = async (userId: string, hashedPassword: string): Pr
   await UserModel.findByIdAndUpdate(userId, {
     password: hashedPassword,
     $unset: { otpCode: 1, otpExpiresAt: 1 },
+    $inc: { tokenVersion: 1 },
   });
 };
 
 export const updateUserProfile = async (
   userId: string,
-  data: { name?: string; avatar?: string; jobTitle?: string; role?: 'USER' | 'ADMIN' }
+  data: { name?: string; avatar?: string; jobTitle?: string }
 ): Promise<IUser | null> => {
-  return UserModel.findByIdAndUpdate(userId, data, { new: true }).select('-password -otpCode -otpExpiresAt');
+  const safeUpdate: { name?: string; avatar?: string; jobTitle?: string } = {};
+  if (data.name !== undefined) safeUpdate.name = data.name;
+  if (data.avatar !== undefined) safeUpdate.avatar = data.avatar;
+  if (data.jobTitle !== undefined) safeUpdate.jobTitle = data.jobTitle;
+
+  return UserModel.findByIdAndUpdate(userId, safeUpdate, { new: true }).select('-password -otpCode -otpExpiresAt');
 };
 
 export const incrementTokenVersion = async (userId: string): Promise<void> => {

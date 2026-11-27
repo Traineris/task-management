@@ -38,7 +38,7 @@ export const refreshAccessToken = async (refreshTokenInput: string) => {
       throw new CustomError('User tidak ditemukan', StatusCodes.UNAUTHORIZED);
     }
 
-    if (decoded.tokenVersion !== undefined && decoded.tokenVersion !== user.tokenVersion) {
+    if ((decoded.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)) {
       throw new CustomError('Sesi telah dibatalkan, silakan login kembali', StatusCodes.UNAUTHORIZED);
     }
 
@@ -199,6 +199,10 @@ export const googleAuth = async (input: GoogleAuthInput) => {
 
   if (!payload || !payload.email || !payload.name) {
     throw new CustomError('Gagal mendapatkan profil dari Google', StatusCodes.BAD_REQUEST);
+  }
+
+  if (payload.email_verified === false) {
+    throw new CustomError('Email akun Google belum terverifikasi', StatusCodes.UNAUTHORIZED);
   }
 
   const user = await authRepository.upsertGoogleUser({
