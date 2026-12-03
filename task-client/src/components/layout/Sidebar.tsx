@@ -12,6 +12,7 @@ import {
   PanelLeftOpen,
 } from 'lucide-react';
 import { useProject } from '../../context/ProjectContext';
+import { getUniqueProjectMembers } from '../../utils/projectHelpers';
 
 export type ActiveTab = 'summary' | 'board' | 'backlog' | 'timeline' | 'calendar' | 'history' | 'settings';
 
@@ -215,7 +216,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             title="Kelola Keanggotaan Proyek"
           >
             <Users size={14} color="var(--color-primary)" />
-            <span style={{ fontWeight: 600, color: 'var(--text-heading)' }}>{activeProject.members.length + 1} Anggota</span>
+            <span style={{ fontWeight: 600, color: 'var(--text-heading)' }}>{getUniqueProjectMembers(activeProject).length} Anggota</span>
           </button>
         )}
 

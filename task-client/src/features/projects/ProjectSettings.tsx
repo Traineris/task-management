@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useProject } from '../../context/ProjectContext';
+import { getUniqueProjectMembers } from '../../utils/projectHelpers';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { api } from '../../api/apiClient';
@@ -155,7 +156,7 @@ export const ProjectSettings: React.FC = () => {
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Users size={18} color="var(--color-primary)" />
           <h3 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-heading)' }}>
-            Anggota Tim ({activeProject.members.length + 1})
+            Anggota Tim ({getUniqueProjectMembers(activeProject).length})
           </h3>
         </div>
 

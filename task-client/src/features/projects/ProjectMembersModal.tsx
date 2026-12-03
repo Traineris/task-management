@@ -179,7 +179,7 @@ export const ProjectMembersModal: React.FC<ProjectMembersModalProps> = ({ isOpen
         {/* Members List */}
         <div>
           <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-subtle)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '10px' }}>
-            Daftar Anggota Proyek ({members.length + (lead ? 1 : 0)})
+            Daftar Anggota Proyek ({(lead ? 1 : 0) + members.filter((m) => m._id !== lead?._id).length})
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '280px', overflowY: 'auto' }}>
@@ -216,12 +216,12 @@ export const ProjectMembersModal: React.FC<ProjectMembersModalProps> = ({ isOpen
             )}
 
             {/* Other Members */}
-            {members.length === 0 && !lead ? (
+            {members.filter((m) => m._id !== lead?._id).length === 0 && !lead ? (
               <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
                 Belum ada anggota tim terdaftar di proyek ini.
               </div>
             ) : (
-              members.map((member) => (
+              members.filter((m) => m._id !== lead?._id).map((member) => (
                 <div
                   key={member._id}
                   style={{

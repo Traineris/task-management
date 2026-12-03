@@ -12,6 +12,7 @@ import { Button } from '../../components/ui/Button';
 import { Avatar } from '../../components/ui/Avatar';
 
 import { BoardSkeleton } from '../../components/ui/Skeleton';
+import { getUniqueProjectMembers } from '../../utils/projectHelpers';
 
 export const KanbanBoard: React.FC<{ isCreateTaskOpen: boolean; setIsCreateTaskOpen: (open: boolean) => void }> = ({
   isCreateTaskOpen,
@@ -183,10 +184,7 @@ export const KanbanBoard: React.FC<{ isCreateTaskOpen: boolean; setIsCreateTaskO
   }
 
   // List unique members for filter
-  const allMembers = [
-    ...(activeProject.leadId ? [activeProject.leadId] : []),
-    ...(activeProject.members || []),
-  ];
+  const allMembers = getUniqueProjectMembers(activeProject);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '20px 24px' }}>
