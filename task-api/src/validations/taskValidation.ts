@@ -1,5 +1,11 @@
 import { z } from 'zod';
 
+const dateSchema = z
+  .string()
+  .refine((val) => !val || !isNaN(Date.parse(val)), 'Format tanggal tidak valid')
+  .nullable()
+  .optional();
+
 export const createTaskSchema = z.object({
   projectId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'ID Project tidak valid'),
   title: z.string().min(2, 'Judul task minimal 2 karakter'),
@@ -11,7 +17,8 @@ export const createTaskSchema = z.object({
   sprintId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'ID Sprint tidak valid').nullable().optional(),
   parentTaskId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'ID Parent Task tidak valid').nullable().optional(),
   assigneeId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'ID Assignee tidak valid').nullable().optional(),
-  dueDate: z.string().datetime().optional(),
+  startDate: dateSchema,
+  dueDate: dateSchema,
 });
 
 export const updateTaskSchema = z.object({
@@ -25,7 +32,8 @@ export const updateTaskSchema = z.object({
   parentTaskId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'ID Parent Task tidak valid').nullable().optional(),
   assigneeId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'ID Assignee tidak valid').nullable().optional(),
   position: z.number().optional(),
-  dueDate: z.string().datetime().nullable().optional(),
+  startDate: dateSchema,
+  dueDate: dateSchema,
 });
 
 export const reorderTaskSchema = z.object({

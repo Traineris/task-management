@@ -26,8 +26,17 @@ export const logger = winston.createLogger({
     new winston.transports.Console({
       format: consoleFormat,
     }),
-    // Menyimpan log ke dalam file untuk keperluan audit
-    new winston.transports.File({ filename: 'logs/error.log', level: 'error' }),
-    new winston.transports.File({ filename: 'logs/combined.log' }),
+    // Menyimpan log ke dalam file dengan rotasi agar tidak memenuhi disk
+    new winston.transports.File({
+      filename: 'logs/error.log',
+      level: 'error',
+      maxsize: 5 * 1024 * 1024,
+      maxFiles: 5,
+    }),
+    new winston.transports.File({
+      filename: 'logs/combined.log',
+      maxsize: 5 * 1024 * 1024,
+      maxFiles: 5,
+    }),
   ],
 });

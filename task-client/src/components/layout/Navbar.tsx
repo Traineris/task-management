@@ -9,16 +9,15 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useProject } from '../../context/ProjectContext';
 import { Avatar } from '../ui/Avatar';
-import { Button } from '../ui/Button';
 import { NotificationPopover } from '../../features/notifications/NotificationPopover';
 import { CreateProjectModal } from '../../features/projects/CreateProjectModal';
 
 interface NavbarProps {
-  onOpenCreateTaskModal: () => void;
+  onOpenCreateTaskModal?: () => void;
   onOpenCommandPalette?: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ onOpenCreateTaskModal, onOpenCommandPalette }) => {
+export const Navbar: React.FC<NavbarProps> = ({ onOpenCreateTaskModal: _onOpenCreateTaskModal, onOpenCommandPalette }) => {
   const { user, logout } = useAuth();
   const { projects, activeProject, setActiveProject } = useProject();
   const [isProjectDropdownOpen, setIsProjectDropdownOpen] = useState(false);
@@ -214,17 +213,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCreateTaskModal, onOpenCom
               </>
             )}
           </div>
-
-          {/* Quick Create Issue Button */}
-          <Button
-            size="sm"
-            variant="primary"
-            leftIcon={<Plus size={14} />}
-            onClick={onOpenCreateTaskModal}
-            disabled={!activeProject}
-          >
-            Create Issue
-          </Button>
 
           {/* Quick Search / Command Palette Trigger */}
           {onOpenCommandPalette && (

@@ -8,7 +8,7 @@ const envSchema = z.object({
   NODE_ENV: z
     .enum(["development", "production", "test"])
     .default("development"),
-  PORT: z.string().default("8000"),
+  PORT: z.string().default("8001"),
   CLIENT_URL: z.string().default("*"),
   MONGO_URI: z.string().url(),
   JWT_SECRET: z.string().min(1, "JWT_SECRET wajib diisi"),
@@ -20,6 +20,23 @@ const envSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   SMTP_FROM: z.string().optional(),
+}).superRefine((data, ctx) => {
+  if (data.NODE_ENV === "production") {
+    if (data.JWT_SECRET.length < 32) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["JWT_SECRET"],
+        message: "JWT_SECRET minimal 32 karakter di production",
+      });
+    }
+    if (data.CLIENT_URL === "*") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["CLIENT_URL"],
+        message: "CLIENT_URL tidak boleh '*' di production",
+      });
+    }
+  }
 });
 
 const parseEnv = () => {

@@ -102,13 +102,15 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({ isOpen, 
               width: '100%',
               padding: '8px 10px',
               backgroundColor: '#FAFBFC',
-              border: '2px solid var(--border-default)',
+              border: '1px solid var(--border-default)',
               borderRadius: 'var(--radius-sm)',
               fontSize: '13px',
               color: 'var(--text-heading)',
               outline: 'none',
               resize: 'vertical',
             }}
+            onFocus={(e) => (e.currentTarget.style.borderColor = 'var(--color-primary)')}
+            onBlur={(e) => (e.currentTarget.style.borderColor = 'var(--border-default)')}
           />
         </div>
 

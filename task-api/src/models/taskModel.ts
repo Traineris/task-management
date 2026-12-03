@@ -17,6 +17,7 @@ export interface ITask extends Document {
   assigneeId?: Types.ObjectId;
   reporterId: Types.ObjectId;
   position: number;
+  startDate?: Date;
   dueDate?: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -36,6 +37,7 @@ const taskSchema = new Schema<ITask>(
     assigneeId: { type: Schema.Types.ObjectId, ref: 'User' },
     reporterId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     position: { type: Number, default: 65535 },
+    startDate: { type: Date },
     dueDate: { type: Date },
   },
   {

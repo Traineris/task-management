@@ -2,12 +2,12 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { KanbanColumn } from './KanbanColumn';
 import { CreateTaskModal } from './CreateTaskModal';
 import { TaskDetailModal } from './TaskDetailModal';
-import type { Task, TaskStatus, IssueType, TaskPriority } from '../../types';
+import type { Task, TaskStatus, IssueType, TaskPriority, Sprint } from '../../types';
 import { api } from '../../api/apiClient';
 import { useProject } from '../../context/ProjectContext';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { Search, Plus, Layers, Filter, X } from 'lucide-react';
+import { Search, Plus, Layers, Filter, X, ChevronDown } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Avatar } from '../../components/ui/Avatar';
 
@@ -32,14 +32,23 @@ export const KanbanBoard: React.FC<{ isCreateTaskOpen: boolean; setIsCreateTaskO
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [defaultCreateStatus, setDefaultCreateStatus] = useState<TaskStatus>('TODO');
   const [draggedTask, setDraggedTask] = useState<Task | null>(null);
+  const [activeSprint, setActiveSprint] = useState<Sprint | null>(null);
+  const [onlyActiveSprint, setOnlyActiveSprint] = useState(true);
 
   const fetchTasks = useCallback(async () => {
     if (!activeProject) return;
     setIsLoading(true);
     try {
-      const res = await api.get<Task[]>(`/tasks?projectId=${activeProject._id}`);
-      if (res.success && res.data) {
-        setTasks(res.data);
+      const [tasksRes, sprintsRes] = await Promise.all([
+        api.get<Task[]>(`/tasks?projectId=${activeProject._id}`),
+        api.get<Sprint[]>(`/sprints?projectId=${activeProject._id}`),
+      ]);
+      if (tasksRes.success && tasksRes.data) {
+        setTasks(tasksRes.data);
+      }
+      if (sprintsRes.success && sprintsRes.data) {
+        const currentActive = sprintsRes.data.find((s) => s.status === 'ACTIVE') || null;
+        setActiveSprint(currentActive);
       }
     } catch (err: any) {
       showToast(err.message || 'Gagal memuat task Kanban', 'error');
@@ -54,6 +63,12 @@ export const KanbanBoard: React.FC<{ isCreateTaskOpen: boolean; setIsCreateTaskO
 
   // Filter tasks logic
   const filteredTasks = tasks.filter((t) => {
+    // Active Sprint Scrum Board filter
+    if (onlyActiveSprint && activeSprint) {
+      const taskSprintId = typeof t.sprintId === 'object' && t.sprintId !== null ? t.sprintId._id : t.sprintId;
+      if (taskSprintId !== activeSprint._id) return false;
+    }
+
     // Search query
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
@@ -264,6 +279,33 @@ export const KanbanBoard: React.FC<{ isCreateTaskOpen: boolean; setIsCreateTaskO
             )}
           </div>
 
+          {/* Active Sprint Mode Toggle (Jira Scrum Board) */}
+          {activeSprint && (
+            <button
+              type="button"
+              onClick={() => setOnlyActiveSprint((prev) => !prev)}
+              style={{
+                height: '30px',
+                padding: '0 10px',
+                borderRadius: 'var(--radius-sm)',
+                fontSize: '12px',
+                fontWeight: 600,
+                border: onlyActiveSprint ? '1px solid #16A34A' : '1px solid var(--border-default)',
+                backgroundColor: onlyActiveSprint ? '#DCFCE7' : '#FFFFFF',
+                color: onlyActiveSprint ? '#15803D' : 'var(--text-body)',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                transition: 'var(--transition-fast)',
+              }}
+              title="Toggle tampilkan hanya task pada Active Sprint atau semua task"
+            >
+              <Layers size={12} />
+              {onlyActiveSprint ? `Sprint: ${activeSprint.name}` : 'Semua Task'}
+            </button>
+          )}
+
           {/* Quick Filter: Only My Issues */}
           <button
             type="button"
@@ -309,50 +351,63 @@ export const KanbanBoard: React.FC<{ isCreateTaskOpen: boolean; setIsCreateTaskO
           </div>
 
           {/* Issue Type Select Filter */}
-          <select
-            value={selectedType}
-            onChange={(e) => setSelectedType(e.target.value as IssueType | '')}
-            style={{
-              height: '30px',
-              padding: '0 8px',
-              borderRadius: 'var(--radius-sm)',
-              fontSize: '12px',
-              backgroundColor: '#FFFFFF',
-              border: selectedType ? '1px solid var(--color-primary)' : '1px solid var(--border-default)',
-              color: 'var(--text-body)',
-              outline: 'none',
-              cursor: 'pointer',
-            }}
-          >
-            <option value="">Semua Tipe</option>
-            <option value="STORY">Story</option>
-            <option value="TASK">Task</option>
-            <option value="BUG">Bug</option>
-            <option value="EPIC">Epic</option>
-          </select>
+          <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+            <select
+              value={selectedType}
+              onChange={(e) => setSelectedType(e.target.value as IssueType | '')}
+              style={{
+                height: '32px',
+                padding: '0 26px 0 10px',
+                borderRadius: 'var(--radius-sm)',
+                fontSize: '12px',
+                backgroundColor: selectedType ? 'var(--color-primary-light)' : '#FFFFFF',
+                border: selectedType ? '1px solid var(--color-primary)' : '1px solid var(--border-default)',
+                color: selectedType ? 'var(--color-primary)' : 'var(--text-body)',
+                fontWeight: selectedType ? 600 : 400,
+                outline: 'none',
+                appearance: 'none',
+                cursor: 'pointer',
+              }}
+            >
+              <option value="">Semua Tipe</option>
+              <option value="TASK">Task</option>
+              <option value="STORY">Story</option>
+              <option value="BUG">Bug</option>
+            </select>
+            <div style={{ position: 'absolute', right: '8px', pointerEvents: 'none', display: 'flex', alignItems: 'center', color: selectedType ? 'var(--color-primary)' : 'var(--text-subtle)' }}>
+              <ChevronDown size={12} />
+            </div>
+          </div>
 
           {/* Priority Select Filter */}
-          <select
-            value={selectedPriority}
-            onChange={(e) => setSelectedPriority(e.target.value as TaskPriority | '')}
-            style={{
-              height: '30px',
-              padding: '0 8px',
-              borderRadius: 'var(--radius-sm)',
-              fontSize: '12px',
-              backgroundColor: '#FFFFFF',
-              border: selectedPriority ? '1px solid var(--color-primary)' : '1px solid var(--border-default)',
-              color: 'var(--text-body)',
-              outline: 'none',
-              cursor: 'pointer',
-            }}
-          >
-            <option value="">Semua Prioritas</option>
-            <option value="HIGHEST">Highest</option>
-            <option value="HIGH">High</option>
-            <option value="MEDIUM">Medium</option>
-            <option value="LOW">Low</option>
-          </select>
+          <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+            <select
+              value={selectedPriority}
+              onChange={(e) => setSelectedPriority(e.target.value as TaskPriority | '')}
+              style={{
+                height: '32px',
+                padding: '0 26px 0 10px',
+                borderRadius: 'var(--radius-sm)',
+                fontSize: '12px',
+                backgroundColor: selectedPriority ? 'var(--color-primary-light)' : '#FFFFFF',
+                border: selectedPriority ? '1px solid var(--color-primary)' : '1px solid var(--border-default)',
+                color: selectedPriority ? 'var(--color-primary)' : 'var(--text-body)',
+                fontWeight: selectedPriority ? 600 : 400,
+                outline: 'none',
+                appearance: 'none',
+                cursor: 'pointer',
+              }}
+            >
+              <option value="">Semua Prioritas</option>
+              <option value="HIGHEST">Highest</option>
+              <option value="HIGH">High</option>
+              <option value="MEDIUM">Medium</option>
+              <option value="LOW">Low</option>
+            </select>
+            <div style={{ position: 'absolute', right: '8px', pointerEvents: 'none', display: 'flex', alignItems: 'center', color: selectedPriority ? 'var(--color-primary)' : 'var(--text-subtle)' }}>
+              <ChevronDown size={12} />
+            </div>
+          </div>
 
           {/* Clear Filters Button */}
           {hasActiveFilters && (

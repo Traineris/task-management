@@ -58,24 +58,27 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
               paddingLeft: leftIcon ? '36px' : '10px',
               paddingRight: '10px',
               backgroundColor: '#FAFBFC',
-              border: `2px solid ${error ? 'var(--color-danger)' : 'var(--border-default)'}`,
+              border: `1px solid ${error ? 'var(--color-danger)' : 'var(--border-default)'}`,
               borderRadius: 'var(--radius-sm)',
               fontSize: '13px',
               color: 'var(--text-heading)',
               outline: 'none',
               transition: 'var(--transition-fast)',
+              boxShadow: 'none',
               ...style,
             }}
             onFocus={(e) => {
               if (!error) {
                 e.currentTarget.style.backgroundColor = '#FFFFFF';
                 e.currentTarget.style.borderColor = 'var(--border-focus)';
+                e.currentTarget.style.boxShadow = '0 0 0 2px var(--color-primary-light)';
               }
             }}
             onBlur={(e) => {
               if (!error) {
                 e.currentTarget.style.backgroundColor = '#FAFBFC';
                 e.currentTarget.style.borderColor = 'var(--border-default)';
+                e.currentTarget.style.boxShadow = 'none';
               }
             }}
             {...props}

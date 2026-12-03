@@ -4,6 +4,7 @@ import helmet from "helmet";
 import morgan from "morgan";
 import rateLimit from "express-rate-limit";
 import path from "path";
+import mongoose from "mongoose";
 import { errorHandler } from "./middlewares/errorHandler";
 import { env } from "./config/env.config";
 import { logger } from "./config/logger";
@@ -23,25 +24,46 @@ import * as attachmentController from "./controllers/attachmentController";
 import { authenticateToken } from "./middlewares/authMiddleware";
 
 const app = express();
+app.set("trust proxy", 1);
 
 // Security Middlewares
-app.use(helmet());
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  })
+);
 app.use(cors({ origin: env.CLIENT_URL }));
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
+
+// Liveness & Readiness Probes (before rate limiter so orchestrators are never throttled)
+app.get("/healthz", (_req, res) => {
+  res.status(200).json({ success: true, status: "ok" });
+});
+
+app.get("/readyz", (_req, res) => {
+  const isDbReady = mongoose.connection.readyState === 1;
+  res.status(isDbReady ? 200 : 503).json({
+    success: isDbReady,
+    status: isDbReady ? "ready" : "not_ready",
+    db: isDbReady ? "connected" : "disconnected",
+  });
+});
 
 // Serving Uploaded Static Files with Anti-XSS & Anti-Sniffing Headers
 app.use(
   '/uploads',
   (_req, res, next) => {
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Content-Security-Policy', "default-src 'none'");
+    res.setHeader('Content-Security-Policy', "default-src 'self' 'unsafe-inline' data: blob:; script-src 'none'");
     next();
   },
   express.static(path.join(process.cwd(), 'uploads'), {
     dotfiles: 'deny',
     setHeaders: (res, filePath) => {
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
       const ext = path.extname(filePath).toLowerCase();
-      const safeInlineImages = ['.jpg', '.jpeg', '.png', '.webp', '.gif'];
+      const safeInlineImages = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.pdf'];
       if (!safeInlineImages.includes(ext)) {
         res.setHeader('Content-Disposition', 'attachment');
       }
@@ -65,7 +87,7 @@ app.use(limiter);
 
 // Logging HTTP Requests to winston
 app.use(
-  morgan("dev", {
+  morgan(env.NODE_ENV === "production" ? "combined" : "dev", {
     stream: { write: (message) => logger.info(message.trim()) },
   }),
 );

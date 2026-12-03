@@ -1,7 +1,7 @@
 import { Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import { asyncHandler } from '../utils/asyncHandler';
-import { createCommentSchema } from '../validations/commentValidation';
+import { createCommentSchema, toggleReactionSchema } from '../validations/commentValidation';
 import * as commentService from '../services/commentService';
 import { AuthRequest } from '../middlewares/authMiddleware';
 
@@ -31,6 +31,22 @@ export const createComment = asyncHandler(async (req: AuthRequest, res: Response
     success: true,
     message: 'Komentar berhasil ditambahkan',
     data: comment,
+  });
+});
+
+export const toggleReaction = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const taskId = req.params.taskId as string;
+  const commentId = req.params.id as string;
+  const userId = req.user!.id;
+  const userRole = req.user!.role;
+  const { emoji } = toggleReactionSchema.parse(req.body);
+
+  const updatedComment = await commentService.toggleCommentReaction(taskId, commentId, userId, userRole, emoji);
+
+  res.status(StatusCodes.OK).json({
+    success: true,
+    message: 'Reaksi komentar berhasil diperbarui',
+    data: updatedComment,
   });
 });
 

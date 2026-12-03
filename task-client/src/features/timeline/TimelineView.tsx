@@ -205,19 +205,46 @@ export const TimelineView: React.FC = () => {
               Belum ada issue di proyek ini.
             </div>
           ) : (
-            filteredTasks.map((task, idx) => {
-              // Menghitung posisi bar timeline simulasi
-              const startDay = ((idx * 3 + 2) % (daysInMonth - 8)) + 1;
-              const durationDays = Math.max(3, (task.storyPoints || 3) * 2);
-              const endDay = Math.min(daysInMonth, startDay + durationDays);
-              const shortId = `${activeProject.key}-${idx + 1}`;
+            filteredTasks.map((task) => {
+              // Menghitung posisi bar timeline berdasarkan data tanggal riil task
+              const taskStart = task.startDate ? new Date(task.startDate) : new Date(task.createdAt);
+              const taskEnd = task.dueDate ? new Date(task.dueDate) : new Date(taskStart.getTime() + 2 * 24 * 60 * 60 * 1000);
+
+              const currentYear = baseDate.getFullYear();
+              const currentMonth = baseDate.getMonth();
+              const monthStart = new Date(currentYear, currentMonth, 1, 0, 0, 0);
+              const monthEnd = new Date(currentYear, currentMonth, daysInMonth, 23, 59, 59);
+
+              const isInCurrentMonth = !(taskEnd < monthStart || taskStart > monthEnd);
+
+              // Menentukan rentang kolom [startDay, endDay] dalam bulan ini
+              let startDay = 1;
+              if (taskStart >= monthStart && taskStart <= monthEnd) {
+                startDay = taskStart.getDate();
+              } else if (taskStart > monthEnd) {
+                startDay = daysInMonth;
+              }
+
+              let endDay = daysInMonth;
+              if (taskEnd >= monthStart && taskEnd <= monthEnd) {
+                endDay = taskEnd.getDate();
+              } else if (taskEnd < monthStart) {
+                endDay = 1;
+              }
+
+              if (endDay < startDay) endDay = startDay;
+
+              const shortId = `${activeProject.key}-${task._id.slice(-4).toUpperCase()}`;
 
               const barColor =
                 task.status === 'DONE'
                   ? 'var(--color-success)'
                   : task.status === 'IN_PROGRESS'
                   ? 'var(--color-primary)'
-                  : '#94A3B8';
+                  : '#64748B';
+
+              const progressText = task.storyPoints !== undefined ? ` • ${task.storyPoints}%` : '';
+              const dateRangeText = `${taskStart.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })} - ${taskEnd.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}`;
 
               return (
                 <div
@@ -237,33 +264,39 @@ export const TimelineView: React.FC = () => {
                   <div
                     onClick={() => setSelectedTask(task)}
                     style={{
-                      padding: '0 12px',
+                      padding: '6px 12px',
                       display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px',
+                      flexDirection: 'column',
+                      justifyContent: 'center',
+                      gap: '2px',
                       borderRight: '1px solid var(--border-default)',
                       cursor: 'pointer',
                       height: '100%',
                     }}
                   >
-                    <IssueTypeBadge issueType={task.issueType} showLabel={false} size={13} />
-                    <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-subtle)' }}>
-                      {shortId}
-                    </span>
-                    <span
-                      style={{
-                        fontSize: '12px',
-                        fontWeight: 500,
-                        color: 'var(--text-heading)',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        flex: 1,
-                      }}
-                      title={task.title}
-                    >
-                      {task.title}
-                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <IssueTypeBadge issueType={task.issueType} showLabel={false} size={13} />
+                      <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-subtle)' }}>
+                        {shortId}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          color: 'var(--text-heading)',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          flex: 1,
+                        }}
+                        title={task.title}
+                      >
+                        {task.title}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '10px', color: 'var(--text-muted)', paddingLeft: '19px' }}>
+                      {dateRangeText} {task.dueDate ? '(Due)' : '(Estimasi)'}
+                    </div>
                   </div>
 
                   {/* Right: Gantt Bar Span */}
@@ -272,6 +305,7 @@ export const TimelineView: React.FC = () => {
                       gridColumn: `${startDay + 1} / ${endDay + 2}`,
                       height: '24px',
                       backgroundColor: barColor,
+                      opacity: isInCurrentMonth ? 1 : 0.65,
                       borderRadius: '4px',
                       display: 'flex',
                       alignItems: 'center',
@@ -287,10 +321,10 @@ export const TimelineView: React.FC = () => {
                       gap: '6px',
                     }}
                     onClick={() => setSelectedTask(task)}
-                    title={`${task.title} (${task.status}) - ${task.storyPoints || 0} SP`}
+                    title={`${shortId}: ${task.title} (${task.status}) • ${dateRangeText}`}
                   >
                     <span>{shortId}</span>
-                    <span style={{ opacity: 0.9, fontSize: '10px' }}>• {task.status}</span>
+                    <span style={{ opacity: 0.9, fontSize: '10px' }}>• {task.status}{progressText}</span>
                     {task.assigneeId && (
                       <div style={{ marginLeft: 'auto' }}>
                         <Avatar name={task.assigneeId.name} avatarUrl={task.assigneeId.avatar} size={16} />

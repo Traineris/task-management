@@ -9,6 +9,8 @@ import { CalendarView } from '../../features/calendar/CalendarView';
 import { ActivityHistoryView } from '../../features/history/ActivityHistoryView';
 import { ProjectSettings } from '../../features/projects/ProjectSettings';
 import { ProjectMembersModal } from '../../features/projects/ProjectMembersModal';
+import { CreateTaskModal } from '../../features/kanban/CreateTaskModal';
+import { TaskDetailModal } from '../../features/kanban/TaskDetailModal';
 import { CommandPalette } from '../ui/CommandPalette';
 import { useProject } from '../../context/ProjectContext';
 import { api } from '../../api/apiClient';
@@ -29,6 +31,8 @@ export const AppLayout: React.FC = () => {
   const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false);
   const [isMembersModalOpen, setIsMembersModalOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [globalSelectedTask, setGlobalSelectedTask] = useState<Task | null>(null);
+  const [viewRefreshKey, setViewRefreshKey] = useState(0);
   const [tasks, setTasks] = useState<Task[]>([]);
   const { activeProject } = useProject();
 
@@ -83,7 +87,7 @@ export const AppLayout: React.FC = () => {
         />
 
         <main style={{ flex: 1, backgroundColor: 'var(--bg-app)', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-          <div key={activeTab} className="animate-page-enter" style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+          <div key={`${activeTab}-${viewRefreshKey}`} className="animate-page-enter" style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
             {activeTab === 'summary' && (
               <ProjectSummaryView onNavigateToBoard={() => setActiveTab('board')} />
             )}
@@ -117,8 +121,38 @@ export const AppLayout: React.FC = () => {
         onNavigate={(tab) => setActiveTab(tab)}
         onOpenCreateIssue={() => setIsCreateTaskOpen(true)}
         tasks={tasks}
-        onSelectTask={() => {
-          setActiveTab('board');
+        onSelectTask={(task) => {
+          setGlobalSelectedTask(task);
+        }}
+      />
+
+      {/* Global Create Task Modal (when not on Board tab, which renders its own) */}
+      {activeTab !== 'board' && (
+        <CreateTaskModal
+          isOpen={isCreateTaskOpen}
+          onClose={() => setIsCreateTaskOpen(false)}
+          onTaskCreated={(newTask) => {
+            setTasks((prev) => [...prev, newTask]);
+            setIsCreateTaskOpen(false);
+            setViewRefreshKey((k) => k + 1);
+          }}
+        />
+      )}
+
+      {/* Global Task Detail Modal (from Command Palette) */}
+      <TaskDetailModal
+        isOpen={!!globalSelectedTask}
+        onClose={() => setGlobalSelectedTask(null)}
+        task={globalSelectedTask}
+        onTaskUpdated={(updated) => {
+          setTasks((prev) => prev.map((t) => (t._id === updated._id ? updated : t)));
+          setGlobalSelectedTask(updated);
+          setViewRefreshKey((k) => k + 1);
+        }}
+        onTaskDeleted={(taskId) => {
+          setTasks((prev) => prev.filter((t) => t._id !== taskId));
+          setGlobalSelectedTask(null);
+          setViewRefreshKey((k) => k + 1);
         }}
       />
     </div>

@@ -196,8 +196,31 @@ export const CalendarView: React.FC<{ onOpenCreateIssue: () => void }> = ({ onOp
 
           {/* Current Month Days */}
           {currentDays.map((d) => {
-            // Filter task yang terpetakan pada hari ini (simulasi pemetaan jadwal)
-            const dayTasks = tasks.filter((_, idx) => (idx % daysInMonth) + 1 === d);
+            // Filter task yang terpetakan pada tanggal riil task (dueDate, startDate, atau createdAt)
+            const cellDate = new Date(year, month, d);
+            cellDate.setHours(0, 0, 0, 0);
+            const cellTime = cellDate.getTime();
+
+            const dayTasks = tasks.filter((t) => {
+              if (t.dueDate) {
+                const due = new Date(t.dueDate);
+                due.setHours(0, 0, 0, 0);
+                if (t.startDate) {
+                  const start = new Date(t.startDate);
+                  start.setHours(0, 0, 0, 0);
+                  return cellTime >= start.getTime() && cellTime <= due.getTime();
+                }
+                return due.getTime() === cellTime;
+              }
+              if (t.startDate) {
+                const start = new Date(t.startDate);
+                start.setHours(0, 0, 0, 0);
+                return start.getTime() === cellTime;
+              }
+              const created = new Date(t.createdAt);
+              created.setHours(0, 0, 0, 0);
+              return created.getTime() === cellTime;
+            });
             const todayActive = isToday(d);
 
             return (
@@ -244,8 +267,9 @@ export const CalendarView: React.FC<{ onOpenCreateIssue: () => void }> = ({ onOp
 
                 {/* Day Tasks List */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', overflowY: 'auto', flex: 1 }}>
-                  {dayTasks.map((t, idx) => {
-                    const shortId = `${activeProject.key}-${idx + 1}`;
+                  {dayTasks.map((t) => {
+                    const shortId = `${activeProject.key}-${t._id.slice(-4).toUpperCase()}`;
+                    const isDueToday = t.dueDate && new Date(t.dueDate).setHours(0, 0, 0, 0) === cellTime;
                     return (
                       <div
                         key={t._id}
@@ -253,8 +277,19 @@ export const CalendarView: React.FC<{ onOpenCreateIssue: () => void }> = ({ onOp
                         style={{
                           padding: '3px 6px',
                           borderRadius: '3px',
-                          backgroundColor: t.status === 'DONE' ? 'var(--color-success-light)' : '#F1F5F9',
-                          border: `1px solid ${t.status === 'DONE' ? 'var(--color-success-border)' : 'var(--border-default)'}`,
+                          backgroundColor:
+                            t.status === 'DONE'
+                              ? 'var(--color-success-light)'
+                              : t.status === 'IN_PROGRESS'
+                              ? '#EFF8FC'
+                              : '#F8FAFC',
+                          border: `1px solid ${
+                            t.status === 'DONE'
+                              ? 'var(--color-success-border)'
+                              : t.status === 'IN_PROGRESS'
+                              ? '#BFE3F1'
+                              : 'var(--border-default)'
+                          }`,
                           fontSize: '11px',
                           fontWeight: 600,
                           color: 'var(--text-heading)',
@@ -266,10 +301,10 @@ export const CalendarView: React.FC<{ onOpenCreateIssue: () => void }> = ({ onOp
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
                         }}
-                        title={`${shortId}: ${t.title} (${t.status})`}
+                        title={`${shortId}: ${t.title} (${t.status})${isDueToday ? ' • Batas Waktu (Due)' : ''}`}
                       >
                         <IssueTypeBadge issueType={t.issueType} showLabel={false} size={11} />
-                        <span style={{ fontSize: '10px', color: 'var(--text-subtle)' }}>{shortId}</span>
+                        <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-subtle)' }}>{shortId}</span>
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.title}</span>
                       </div>
                     );

@@ -319,11 +319,20 @@ button:not(:disabled):active {
   transition: transform 0.08s ease;
 }
 
-/* Keyboard Focus Ring — global, token-based */
+/* Keyboard Focus Ring — global, token-based (dikecualikan untuk form inputs agar tidak double border) */
 :focus-visible {
-  outline: 2px solid var(--color-primary) !important;
-  outline-offset: 2px !important;
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
   border-radius: var(--radius-xs);
+}
+
+input:focus,
+input:focus-visible,
+textarea:focus,
+textarea:focus-visible,
+select:focus,
+select:focus-visible {
+  outline: none !important;
 }
 
 /* Hormati preferensi user: matikan animasi non-esensial */

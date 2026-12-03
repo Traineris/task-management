@@ -42,7 +42,14 @@ export const createComment = async (
 ) => {
   const { task } = await checkTaskAndProjectAccess(taskId, userId, userRole);
 
-  const comment = await commentRepository.createComment(taskId, userId, input.content);
+  const comment = await commentRepository.createComment(taskId, userId, input.content, {
+    replyTo: input.replyTo ? {
+      commentId: input.replyTo.commentId as any,
+      userName: input.replyTo.userName,
+      textPreview: input.replyTo.textPreview,
+    } : undefined,
+    attachments: input.attachments,
+  });
 
   // Catat riwayat aktivitas otomatis
   await activityRepository.createActivity(
@@ -71,6 +78,23 @@ export const createComment = async (
   }
 
   return comment;
+};
+
+export const toggleCommentReaction = async (
+  taskId: string,
+  commentId: string,
+  userId: string,
+  userRole: string,
+  emoji: string
+) => {
+  await checkTaskAndProjectAccess(taskId, userId, userRole);
+
+  const updatedComment = await commentRepository.toggleCommentReaction(commentId, userId, emoji);
+  if (!updatedComment) {
+    throw new CustomError('Komentar tidak ditemukan', StatusCodes.NOT_FOUND);
+  }
+
+  return updatedComment;
 };
 
 export const deleteComment = async (id: string, userId: string, userRole: string) => {

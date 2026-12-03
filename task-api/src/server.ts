@@ -15,16 +15,40 @@ const startServer = async () => {
     });
 
     // Enterprise Standard: Graceful Shutdown
-    const shutdown = () => {
-      logger.info("🛑 SIGTERM/SIGINT received. Shutting down gracefully...");
-      server.close(() => {
+    let isShuttingDown = false;
+    const shutdown = (signal: string) => {
+      if (isShuttingDown) return;
+      isShuttingDown = true;
+      logger.info(`🛑 ${signal} received. Shutting down gracefully...`);
+
+      const forceExit = setTimeout(() => {
+        logger.error("⏰ Graceful shutdown timed out, forcing exit");
+        process.exit(1);
+      }, 10000);
+      forceExit.unref();
+
+      server.close(async () => {
         logger.info("💤 HTTP server closed");
-        mongoose.connection.close();
+        try {
+          await mongoose.connection.close();
+          logger.info("📦 Database connection closed");
+          process.exit(0);
+        } catch (err) {
+          logger.error("💥 Error closing database connection", err);
+          process.exit(1);
+        }
       });
     };
 
-    process.on("SIGTERM", shutdown);
-    process.on("SIGINT", shutdown);
+    process.on("SIGTERM", () => shutdown("SIGTERM"));
+    process.on("SIGINT", () => shutdown("SIGINT"));
+    process.on("unhandledRejection", (reason) => {
+      logger.error("💥 Unhandled Rejection:", reason);
+    });
+    process.on("uncaughtException", (err) => {
+      logger.error("💥 Uncaught Exception:", err);
+      shutdown("uncaughtException");
+    });
   } catch (error) {
     logger.error("💥 Failed to start server", error);
     process.exit(1);

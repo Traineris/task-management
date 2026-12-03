@@ -12,6 +12,7 @@ import {
   Paperclip,
   CheckCircle2,
   Filter,
+  ChevronDown,
 } from 'lucide-react';
 
 export const ActivityHistoryView: React.FC = () => {
@@ -148,28 +149,34 @@ export const ActivityHistoryView: React.FC = () => {
         {/* Action Filter */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Filter size={14} color="var(--text-subtle)" />
-          <select
-            value={filterAction}
-            onChange={(e) => setFilterAction(e.target.value)}
-            style={{
-              height: '32px',
-              padding: '0 10px',
-              borderRadius: 'var(--radius-sm)',
-              border: '1px solid var(--border-default)',
-              backgroundColor: '#FFFFFF',
-              fontSize: '12px',
-              fontWeight: 600,
-              color: 'var(--text-body)',
-              outline: 'none',
-              cursor: 'pointer',
-            }}
-          >
-            <option value="ALL">Semua Aktivitas</option>
-            <option value="CREATED">Issue Dibuat</option>
-            <option value="STATUS_CHANGED">Perubahan Status</option>
-            <option value="COMMENT_ADDED">Komentar & Diskusi</option>
-            <option value="ATTACHMENT_UPLOADED">Upload Lampiran</option>
-          </select>
+          <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+            <select
+              value={filterAction}
+              onChange={(e) => setFilterAction(e.target.value)}
+              style={{
+                height: '32px',
+                padding: '0 28px 0 10px',
+                borderRadius: 'var(--radius-sm)',
+                border: '1px solid var(--border-default)',
+                backgroundColor: '#FFFFFF',
+                fontSize: '12px',
+                fontWeight: 600,
+                color: 'var(--text-body)',
+                outline: 'none',
+                appearance: 'none',
+                cursor: 'pointer',
+              }}
+            >
+              <option value="ALL">Semua Aktivitas</option>
+              <option value="CREATED">Issue Dibuat</option>
+              <option value="STATUS_CHANGED">Perubahan Status</option>
+              <option value="COMMENT_ADDED">Komentar & Diskusi</option>
+              <option value="ATTACHMENT_UPLOADED">Upload Lampiran</option>
+            </select>
+            <div style={{ position: 'absolute', right: '8px', pointerEvents: 'none', display: 'flex', alignItems: 'center', color: 'var(--text-subtle)' }}>
+              <ChevronDown size={12} />
+            </div>
+          </div>
         </div>
       </div>
 

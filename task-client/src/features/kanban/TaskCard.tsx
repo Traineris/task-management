@@ -91,22 +91,22 @@ export const TaskCard: React.FC<TaskCardProps> = ({
           >
             {shortId}
           </span>
-          {task.storyPoints !== undefined && task.storyPoints !== null && (
+          {task.storyPoints !== undefined && task.storyPoints !== null && task.storyPoints > 0 && (
             <span
               style={{
                 fontSize: '10px',
                 fontWeight: 700,
-                backgroundColor: '#DFE1E6',
-                color: 'var(--text-heading)',
+                backgroundColor: task.storyPoints === 100 ? '#E3FCEF' : '#DEEBFF',
+                color: task.storyPoints === 100 ? '#006644' : '#0747A6',
                 borderRadius: '10px',
                 padding: '0 6px',
                 height: '16px',
                 display: 'inline-flex',
                 alignItems: 'center',
               }}
-              title={`Story Points: ${task.storyPoints}`}
+              title={`Progress Task: ${task.storyPoints}%`}
             >
-              {task.storyPoints}
+              {task.storyPoints}%
             </span>
           )}
         </div>

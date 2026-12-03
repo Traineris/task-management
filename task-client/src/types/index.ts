@@ -43,6 +43,7 @@ export interface Task {
   assigneeId?: User;
   reporterId: User;
   position: number;
+  startDate?: string;
   dueDate?: string;
   createdAt: string;
   updatedAt: string;
@@ -60,11 +61,32 @@ export interface Sprint {
   updatedAt: string;
 }
 
+export interface CommentReaction {
+  emoji: string;
+  users: (string | User)[];
+}
+
+export interface CommentReplyTo {
+  commentId: string;
+  userName: string;
+  textPreview: string;
+}
+
+export interface CommentAttachment {
+  filename: string;
+  url: string;
+  fileSize: number;
+  fileType: string;
+}
+
 export interface Comment {
   _id: string;
   taskId: string;
   userId: User;
   content: string;
+  reactions?: CommentReaction[];
+  replyTo?: CommentReplyTo;
+  attachments?: CommentAttachment[];
   createdAt: string;
   updatedAt: string;
 }
