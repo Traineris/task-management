@@ -242,6 +242,7 @@ export const KanbanBoard: React.FC<{ isCreateTaskOpen: boolean; setIsCreateTaskO
               style={{ position: 'absolute', left: '9px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
             />
             <input
+              className="board-search-input"
               placeholder="Cari issue..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -257,8 +258,6 @@ export const KanbanBoard: React.FC<{ isCreateTaskOpen: boolean; setIsCreateTaskO
                 outline: 'none',
                 transition: 'var(--transition-fast)',
               }}
-              onFocus={(e) => (e.currentTarget.style.borderColor = 'var(--color-primary)')}
-              onBlur={(e) => (e.currentTarget.style.borderColor = 'var(--border-default)')}
             />
             {searchQuery && (
               <button

@@ -31,6 +31,7 @@ export const AppLayout: React.FC = () => {
   const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false);
   const [isMembersModalOpen, setIsMembersModalOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [globalSelectedTask, setGlobalSelectedTask] = useState<Task | null>(null);
   const [viewRefreshKey, setViewRefreshKey] = useState(0);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -69,24 +70,37 @@ export const AppLayout: React.FC = () => {
   }, [activeProject, isCreateTaskOpen]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', width: '100vw', overflow: 'hidden' }}>
+    <div className="app-shell">
       {/* Top Navbar */}
       <Navbar
         onOpenCreateTaskModal={() => setIsCreateTaskOpen(true)}
         onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+        onToggleMobileMenu={() => setIsMobileMenuOpen((prev) => !prev)}
       />
 
       {/* Main Workspace Frame (Sidebar + Active View) */}
-      <div style={{ display: 'flex', flex: 1, height: 'calc(100vh - 48px)', overflow: 'hidden' }}>
+      <div className="app-body">
+        <div
+          className={`mobile-drawer-backdrop${isMobileMenuOpen ? ' is-open' : ''}`}
+          onClick={() => setIsMobileMenuOpen(false)}
+          aria-hidden="true"
+        />
         <Sidebar
           activeTab={activeTab}
-          onTabChange={setActiveTab}
+          onTabChange={(tab) => {
+            setActiveTab(tab);
+            setIsMobileMenuOpen(false);
+          }}
           isCollapsed={isSidebarCollapsed}
           onToggleCollapse={handleToggleSidebar}
-          onOpenMembersModal={() => setIsMembersModalOpen(true)}
+          onOpenMembersModal={() => {
+            setIsMembersModalOpen(true);
+            setIsMobileMenuOpen(false);
+          }}
+          isMobileOpen={isMobileMenuOpen}
         />
 
-        <main style={{ flex: 1, backgroundColor: 'var(--bg-app)', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+        <main className="app-main">
           <div key={`${activeTab}-${viewRefreshKey}`} className="animate-page-enter" style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
             {activeTab === 'summary' && (
               <ProjectSummaryView onNavigateToBoard={() => setActiveTab('board')} />

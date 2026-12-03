@@ -21,6 +21,7 @@ interface SidebarProps {
   isCollapsed: boolean;
   onToggleCollapse: () => void;
   onOpenMembersModal?: () => void;
+  isMobileOpen?: boolean;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -29,6 +30,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isCollapsed,
   onToggleCollapse,
   onOpenMembersModal,
+  isMobileOpen = false,
 }) => {
   const { activeProject } = useProject();
 
@@ -43,20 +45,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ];
 
   return (
-    <aside
-      style={{
-        width: isCollapsed ? '60px' : '240px',
-        backgroundColor: '#FAFBFC',
-        borderRight: '1px solid var(--border-subtle)',
-        display: 'flex',
-        flexDirection: 'column',
-        height: 'calc(100vh - 48px)',
-        flexShrink: 0,
-        userSelect: 'none',
-        transition: 'width 0.22s cubic-bezier(0.4, 0, 0.2, 1)',
-        position: 'relative',
-      }}
-    >
+    <aside className={`app-sidebar${isCollapsed ? ' is-collapsed' : ''}${isMobileOpen ? ' is-open' : ''}`}>
       {/* Project Banner Header with Members Button */}
       <div
         style={{
@@ -69,11 +58,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', overflow: 'hidden' }}>
-          <div
+          <button
+            type="button"
             onClick={onOpenMembersModal}
+            aria-label={activeProject ? `Kelola keanggotaan ${activeProject.name}` : 'Kelola keanggotaan proyek'}
             style={{
               width: '34px',
               height: '34px',
+              border: 'none',
               borderRadius: 'var(--radius-sm)',
               background: 'var(--gradient-workflow)',
               display: 'flex',
@@ -90,7 +82,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             title={activeProject ? `${activeProject.name} (Klik untuk Keanggotaan)` : 'Project'}
           >
             {activeProject ? activeProject.key.substring(0, 4) : 'WRK'}
-          </div>
+          </button>
           {!isCollapsed && (
             <div style={{ overflow: 'hidden' }}>
               <div
@@ -160,6 +152,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           return (
             <button
               key={item.id}
+              type="button"
+              className={`sidebar-nav-btn${isActive ? ' is-active' : ''}`}
               onClick={() => onTabChange(item.id)}
               title={isCollapsed ? item.label : undefined}
               style={{
@@ -179,12 +173,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 textAlign: 'left',
                 transition: 'var(--transition-fast)',
                 width: '100%',
-              }}
-              onMouseEnter={(e) => {
-                if (!isActive) e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
-              }}
-              onMouseLeave={(e) => {
-                if (!isActive) e.currentTarget.style.backgroundColor = 'transparent';
               }}
             >
               <span style={{ color: isActive ? 'var(--color-primary)' : 'var(--text-subtle)', display: 'flex' }}>
@@ -209,7 +197,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
         }}
       >
         {!isCollapsed && activeProject && (
-          <div
+          <button
+            type="button"
+            className="sidebar-nav-btn"
             onClick={onOpenMembersModal}
             style={{
               display: 'flex',
@@ -217,16 +207,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
               gap: '6px',
               cursor: 'pointer',
               padding: '4px 6px',
+              border: 'none',
+              background: 'transparent',
               borderRadius: 'var(--radius-sm)',
               transition: 'var(--transition-fast)',
             }}
             title="Kelola Keanggotaan Proyek"
-            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)')}
-            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
           >
             <Users size={14} color="var(--color-primary)" />
             <span style={{ fontWeight: 600, color: 'var(--text-heading)' }}>{activeProject.members.length + 1} Anggota</span>
-          </div>
+          </button>
         )}
 
         <button

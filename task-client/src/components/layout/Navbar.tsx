@@ -5,6 +5,7 @@ import {
   LogOut,
   FolderKanban,
   Check,
+  Menu,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useProject } from '../../context/ProjectContext';
@@ -15,9 +16,14 @@ import { CreateProjectModal } from '../../features/projects/CreateProjectModal';
 interface NavbarProps {
   onOpenCreateTaskModal?: () => void;
   onOpenCommandPalette?: () => void;
+  onToggleMobileMenu?: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ onOpenCreateTaskModal: _onOpenCreateTaskModal, onOpenCommandPalette }) => {
+export const Navbar: React.FC<NavbarProps> = ({
+  onOpenCreateTaskModal: _onOpenCreateTaskModal,
+  onOpenCommandPalette,
+  onToggleMobileMenu,
+}) => {
   const { user, logout } = useAuth();
   const { projects, activeProject, setActiveProject } = useProject();
   const [isProjectDropdownOpen, setIsProjectDropdownOpen] = useState(false);
@@ -41,7 +47,17 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCreateTaskModal: _onOpenCr
         }}
       >
         {/* Left: Brand, Project Switcher & Quick Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          {onToggleMobileMenu && (
+            <button
+              type="button"
+              className="mobile-menu-btn"
+              onClick={onToggleMobileMenu}
+              aria-label="Buka menu navigasi"
+            >
+              <Menu size={16} />
+            </button>
+          )}
           {/* Logo */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
             <div

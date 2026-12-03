@@ -349,3 +349,103 @@ select:focus-visible {
   background-color: var(--color-primary-light);
   color: var(--color-primary);
 }
+
+/* =========================================================
+   RESPONSIVE APP SHELL & INTERACTIVE CONTROLS
+   ========================================================= */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100%;
+  overflow: hidden;
+}
+
+.app-body {
+  display: flex;
+  flex: 1;
+  height: calc(100vh - 48px);
+  overflow: hidden;
+  position: relative;
+}
+
+.app-main {
+  flex: 1;
+  min-width: 0;
+  background-color: var(--bg-app);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-sidebar {
+  width: 240px;
+  background-color: #FAFBFC;
+  border-right: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 48px);
+  flex-shrink: 0;
+  user-select: none;
+  transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1), transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+}
+
+.app-sidebar.is-collapsed {
+  width: 60px;
+}
+
+.mobile-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background: #FFFFFF;
+  color: var(--text-heading);
+  cursor: pointer;
+}
+
+.mobile-drawer-backdrop {
+  display: none;
+}
+
+.sidebar-nav-btn:hover:not(.is-active) {
+  background-color: var(--bg-surface-hover) !important;
+}
+
+.board-search-input:focus {
+  border-color: var(--color-primary) !important;
+  box-shadow: 0 0 0 2px var(--color-primary-light);
+}
+
+@media (max-width: 768px) {
+  .mobile-menu-btn {
+    display: inline-flex;
+  }
+
+  .app-sidebar {
+    position: fixed;
+    top: 48px;
+    left: 0;
+    bottom: 0;
+    z-index: 95;
+    width: 240px !important;
+    transform: translateX(-100%);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .app-sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .mobile-drawer-backdrop.is-open {
+    display: block;
+    position: fixed;
+    inset: 48px 0 0 0;
+    background: rgba(15, 23, 42, 0.35);
+    z-index: 90;
+  }
+}

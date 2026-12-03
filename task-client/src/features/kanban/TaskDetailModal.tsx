@@ -5,6 +5,9 @@ import { Avatar } from '../../components/ui/Avatar';
 import type { Task, Comment, Activity, Attachment, TaskStatus, TaskPriority, IssueType } from '../../types';
 import { api } from '../../api/apiClient';
 import { SubtasksSection } from './SubtasksSection';
+import { TaskAttachmentsTab } from './tabs/TaskAttachmentsTab';
+import { TaskWorklogsTab } from './tabs/TaskWorklogsTab';
+import { TaskActivitiesTab } from './tabs/TaskActivitiesTab';
 import { useProject } from '../../context/ProjectContext';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -14,7 +17,6 @@ import {
   Paperclip,
   Trash2,
   Send,
-  Upload,
   FileText,
   MoreHorizontal,
   Save,
@@ -24,11 +26,9 @@ import {
   Clock,
   Share2,
   AlertTriangle,
-  Eye,
   CornerUpLeft,
   AtSign,
   X,
-  ExternalLink,
   Smile,
   Calendar,
   Image as ImageIcon,
@@ -1834,300 +1834,31 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
               </div>
             )}
 
-            {/* ATTACHMENTS TAB (DENGAN DISPLAY PREVIEW GAMBAR & TAB BARU UNTUK DOKUMEN) */}
+            {/* ATTACHMENTS TAB */}
             {activeTab === 'attachments' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                <label
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '8px',
-                    padding: '14px',
-                    border: '2px dashed var(--border-default)',
-                    borderRadius: 'var(--radius-sm)',
-                    backgroundColor: '#FAFBFC',
-                    cursor: isUploading ? 'not-allowed' : 'pointer',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    color: 'var(--color-primary)',
-                  }}
-                >
-                  <Upload size={16} />
-                  <span>{isUploading ? 'Sedang Mengunggah...' : 'Pilih File untuk Diunggah (Maks 5MB)'}</span>
-                  <input
-                    type="file"
-                    style={{ display: 'none' }}
-                    onChange={handleFileUpload}
-                    disabled={isUploading}
-                  />
-                </label>
-
-                {attachments.length === 0 ? (
-                  <div style={{ fontSize: '12px', color: 'var(--text-muted)', padding: '12px 0' }}>
-                    Belum ada lampiran file.
-                  </div>
-                ) : (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '10px' }}>
-                    {attachments.map((att) => {
-                      const isImg = att.fileType.startsWith('image/') || /\.(png|jpe?g|webp|gif|svg)$/i.test(att.filename);
-                      const fileUrl = getFileUrl(att.url);
-
-                      return (
-                        <div
-                          key={att._id}
-                          style={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            backgroundColor: '#FFFFFF',
-                            border: '1px solid var(--border-subtle)',
-                            borderRadius: 'var(--radius-sm)',
-                            overflow: 'hidden',
-                            boxShadow: 'var(--shadow-sm)',
-                          }}
-                        >
-                          {/* Visual Display Preview */}
-                          {isImg ? (
-                            <div
-                              onClick={() => setPreviewImage({ url: fileUrl, filename: att.filename })}
-                              style={{
-                                height: '110px',
-                                backgroundColor: '#F1F5F9',
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                position: 'relative',
-                                overflow: 'hidden',
-                              }}
-                              title="Klik untuk membuka pratinjau gambar penuh"
-                            >
-                              <img
-                                src={fileUrl}
-                                alt={att.filename}
-                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                              />
-                              <div
-                                style={{
-                                  position: 'absolute',
-                                  inset: 0,
-                                  backgroundColor: 'rgba(0,0,0,0.2)',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  opacity: 0,
-                                  transition: 'opacity 0.2s',
-                                }}
-                                onMouseEnter={(e) => (e.currentTarget.style.opacity = '1')}
-                                onMouseLeave={(e) => (e.currentTarget.style.opacity = '0')}
-                              >
-                                <span style={{ backgroundColor: 'rgba(0,0,0,0.7)', color: '#FFFFFF', padding: '4px 8px', borderRadius: '4px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                  <Eye size={12} /> Pratinjau
-                                </span>
-                              </div>
-                            </div>
-                          ) : (
-                            <div
-                              onClick={() => window.open(fileUrl, '_blank')}
-                              style={{
-                                height: '80px',
-                                backgroundColor: '#F8FAFC',
-                                cursor: 'pointer',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: '4px',
-                              }}
-                              title="Klik untuk membuka file di tab baru"
-                            >
-                              <FileText size={28} color="var(--color-primary)" />
-                              <span style={{ fontSize: '10px', color: 'var(--color-primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '2px' }}>
-                                Buka di Tab Baru <ExternalLink size={10} />
-                              </span>
-                            </div>
-                          )}
-
-                          {/* Info & Action Buttons */}
-                          <div style={{ padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                            <span
-                              style={{
-                                fontSize: '12px',
-                                fontWeight: 600,
-                                color: 'var(--text-heading)',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                whiteSpace: 'nowrap',
-                              }}
-                              title={att.filename}
-                            >
-                              {att.filename}
-                            </span>
-                            <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
-                              {(att.fileSize / 1024).toFixed(1)} KB • {att.uploadedBy?.name || 'User'}
-                            </span>
-
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '4px', paddingTop: '4px', borderTop: '1px solid var(--border-subtle)' }}>
-                              <a
-                                href={fileUrl}
-                                download={att.filename}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                style={{
-                                  fontSize: '11px',
-                                  color: 'var(--color-primary)',
-                                  textDecoration: 'none',
-                                  fontWeight: 600,
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '4px',
-                                }}
-                              >
-                                <Download size={12} /> Unduh
-                              </a>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteAttachment(att._id)}
-                                style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--color-danger)' }}
-                                title="Hapus file"
-                              >
-                                <Trash2 size={13} />
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+              <TaskAttachmentsTab
+                attachments={attachments}
+                isUploading={isUploading}
+                onFileUpload={handleFileUpload}
+                onDeleteAttachment={handleDeleteAttachment}
+                onPreviewImage={setPreviewImage}
+                getFileUrl={getFileUrl}
+              />
             )}
 
             {/* WORK LOGS TAB */}
             {activeTab === 'worklogs' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '10px 14px',
-                    backgroundColor: '#F8FAFC',
-                    borderRadius: 'var(--radius-sm)',
-                    border: '1px solid var(--border-subtle)',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Clock size={16} color="var(--color-primary)" />
-                      <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-heading)' }}>
-                        Total Waktu Kerja: {formatMinutes(totalLoggedMinutes)}
-                      </span>
-                    </div>
-                    {/* Work Log fokus pada total waktu pengerjaan tercatat */}
-                  </div>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    leftIcon={<Clock size={13} />}
-                    onClick={() => setIsLogWorkOpen(true)}
-                  >
-                    + Catat Work Log
-                  </Button>
-                </div>
-
-                {workLogs.length === 0 ? (
-                  <div style={{ fontSize: '12px', color: 'var(--text-muted)', padding: '14px 0', textAlign: 'center' }}>
-                    Belum ada waktu pengerjaan yang dicatat. Klik tombol <strong>+ Catat Work Log</strong> untuk mencatat waktu kerja.
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    {workLogs.map((wl) => (
-                      <div
-                        key={wl._id}
-                        style={{
-                          padding: '10px 12px',
-                          backgroundColor: '#FAFBFC',
-                          borderRadius: 'var(--radius-sm)',
-                          border: '1px solid var(--border-subtle)',
-                          display: 'flex',
-                          alignItems: 'flex-start',
-                          justifyContent: 'space-between',
-                          gap: '10px',
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
-                          <Avatar name={wl.user?.name} avatarUrl={wl.user?.avatar} size={24} />
-                          <div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                              <span style={{ fontWeight: 600, fontSize: '12px', color: 'var(--text-heading)' }}>
-                                {wl.user?.name || 'User'}
-                              </span>
-                              <span
-                                style={{
-                                  padding: '2px 8px',
-                                  backgroundColor: 'var(--color-primary-light)',
-                                  color: 'var(--color-primary)',
-                                  borderRadius: '12px',
-                                  fontSize: '11px',
-                                  fontWeight: 700,
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '4px',
-                                }}
-                              >
-                                <Clock size={11} /> {wl.timeSpent}
-                              </span>
-                            </div>
-                            {wl.note && (
-                              <div style={{ fontSize: '12px', color: 'var(--text-body)', marginTop: '4px' }}>
-                                {wl.note}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                        <span style={{ fontSize: '10px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-                          {new Date(wl.createdAt).toLocaleDateString()} {new Date(wl.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <TaskWorklogsTab
+                workLogs={workLogs}
+                totalLoggedMinutes={totalLoggedMinutes}
+                formatMinutes={formatMinutes}
+                onOpenLogWork={() => setIsLogWorkOpen(true)}
+              />
             )}
 
             {/* ACTIVITIES TAB */}
             {activeTab === 'activities' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {activities.length === 0 ? (
-                  <div style={{ fontSize: '12px', color: 'var(--text-muted)', padding: '12px 0' }}>
-                    Belum ada riwayat aktivitas.
-                  </div>
-                ) : (
-                  activities.map((act) => (
-                    <div
-                      key={act._id}
-                      style={{
-                        fontSize: '12px',
-                        padding: '6px 8px',
-                        borderLeft: '2px solid var(--color-primary)',
-                        backgroundColor: '#FAFBFC',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                      }}
-                    >
-                      <div>
-                        <strong>{act.userId?.name || 'System'}</strong> {act.details}
-                      </div>
-                      <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
-                        {new Date(act.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </span>
-                    </div>
-                  ))
-                )}
-              </div>
+              <TaskActivitiesTab activities={activities} />
             )}
           </div>
         </div>
