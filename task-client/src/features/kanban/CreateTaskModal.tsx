@@ -1,14 +1,15 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Modal } from '../../components/ui/Modal';
 import { Button } from '../../components/ui/Button';
-import { Input } from '../../components/ui/Input';
 import { Avatar } from '../../components/ui/Avatar';
+import { PillSelect } from '../../components/ui/PillSelect';
 import type { IssueType, TaskPriority, TaskStatus, Task } from '../../types';
 import { api } from '../../api/apiClient';
 import { useProject } from '../../context/ProjectContext';
 import { useToast } from '../../context/ToastContext';
 import { IssueTypeBadge, PriorityBadge } from '../../components/ui/Badge';
-import { ChevronDown, User as UserIcon, Check } from 'lucide-react';
+import { getUniqueProjectMembers } from '../../utils/projectHelpers';
+import { ChevronDown, User as UserIcon, Check, Calendar, Gauge } from 'lucide-react';
 
 interface CreateTaskModalProps {
   isOpen: boolean;
@@ -30,12 +31,19 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
   const [description, setDescription] = useState('');
   const [issueType, setIssueType] = useState<IssueType>('TASK');
   const [priority, setPriority] = useState<TaskPriority>('MEDIUM');
-  const [status] = useState<TaskStatus>(defaultStatus);
+  const [status, setStatus] = useState<TaskStatus>(defaultStatus);
   const [storyPoints, setStoryPoints] = useState<number | undefined>();
+  const [dueDate, setDueDate] = useState('');
   const [assigneeId, setAssigneeId] = useState<string>('');
   const [isAssigneeOpen, setIsAssigneeOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const assigneeRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setStatus(defaultStatus);
+    }
+  }, [isOpen, defaultStatus]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -47,9 +55,8 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const currentAssignee = activeProject?.leadId?._id === assigneeId
-    ? activeProject.leadId
-    : activeProject?.members.find((m) => m._id === assigneeId);
+  const allMembers = getUniqueProjectMembers(activeProject);
+  const currentAssignee = allMembers.find((m) => m._id === assigneeId);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,7 +72,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
 
     setIsLoading(true);
     try {
-      const payload: any = {
+      const payload: Record<string, unknown> = {
         projectId: activeProject._id,
         title: title.trim(),
         description: description.trim() || undefined,
@@ -74,6 +81,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
         status,
         storyPoints: storyPoints ? Number(storyPoints) : 0,
         assigneeId: assigneeId || undefined,
+        dueDate: dueDate ? new Date(dueDate).toISOString() : undefined,
       };
 
       const res = await api.post<Task>('/tasks', payload);
@@ -81,10 +89,10 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
         showToast('Issue berhasil dibuat!', 'success');
         onTaskCreated(res.data);
         onClose();
-        // Reset Form
         setTitle('');
         setDescription('');
         setStoryPoints(undefined);
+        setDueDate('');
         setAssigneeId('');
         setIssueType('TASK');
         setPriority('MEDIUM');
@@ -100,288 +108,201 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Create Issue"
-      subtitle={`Project: ${activeProject?.name || ''} (${activeProject?.key || ''})`}
-      maxWidth="640px"
+      title={`${activeProject?.key || 'WCP'} · New Issue`}
+      subtitle={activeProject?.name || 'Workspace'}
+      maxWidth="660px"
     >
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-        {/* Issue Type Selector Grid */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-subtle)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-            Issue Type
-          </label>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
-            {(['TASK', 'STORY', 'BUG'] as IssueType[]).map((type) => {
-              const isSelected = issueType === type;
-              return (
-                <button
-                  key={type}
-                  type="button"
-                  onClick={() => setIssueType(type)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '6px',
-                    padding: '8px 10px',
-                    borderRadius: 'var(--radius-sm)',
-                    border: isSelected ? '2px solid var(--color-primary)' : '1px solid var(--border-default)',
-                    backgroundColor: isSelected ? 'var(--color-primary-light)' : '#FAFBFC',
-                    cursor: 'pointer',
-                    transition: 'var(--transition-fast)',
-                  }}
-                >
-                  <IssueTypeBadge issueType={type} showLabel size={13} />
-                </button>
-              );
-            })}
-          </div>
-        </div>
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        {/* Borderless Linear-style Title & Description Composer */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '4px 2px' }}>
+          <input
+            type="text"
+            className="wf-composer-title"
+            placeholder="Judul issue (misal: Implementasi OAuth & session refresh)"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            required
+            autoFocus
+          />
 
-        {/* Priority Selector Grid */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-subtle)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-            Priority
-          </label>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
-            {(['HIGHEST', 'HIGH', 'MEDIUM', 'LOW'] as TaskPriority[]).map((prio) => {
-              const isSelected = priority === prio;
-              return (
-                <button
-                  key={prio}
-                  type="button"
-                  onClick={() => setPriority(prio)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: '8px 10px',
-                    borderRadius: 'var(--radius-sm)',
-                    border: isSelected ? '2px solid var(--color-primary)' : '1px solid var(--border-default)',
-                    backgroundColor: isSelected ? 'var(--color-primary-light)' : '#FAFBFC',
-                    cursor: 'pointer',
-                    transition: 'var(--transition-fast)',
-                  }}
-                >
-                  <PriorityBadge priority={prio} showLabel size={13} />
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Title */}
-        <Input
-          label="Summary / Judul Task"
-          placeholder="Ringkasan tugas yang perlu dikerjakan"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          required
-          autoFocus
-        />
-
-        {/* Description */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-subtle)', textTransform: 'uppercase' }}>
-            Description
-          </label>
           <textarea
-            placeholder="Jelaskan rincian task, acceptance criteria, atau langkah reproduksi..."
+            className="wf-composer-desc"
+            placeholder="Tambahkan deskripsi, acceptance criteria, atau catatan teknis..."
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            rows={4}
-            style={{
-              width: '100%',
-              padding: '8px 10px',
-              backgroundColor: '#FAFBFC',
-              border: '1px solid var(--border-default)',
-              borderRadius: 'var(--radius-sm)',
-              fontSize: '13px',
-              color: 'var(--text-heading)',
-              outline: 'none',
-              resize: 'vertical',
-            }}
-            onFocus={(e) => (e.currentTarget.style.borderColor = 'var(--color-primary)')}
-            onBlur={(e) => (e.currentTarget.style.borderColor = 'var(--border-default)')}
           />
         </div>
 
-        {/* Story Points & Assignee Row */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-          <Input
-            label="Progress Awal (%)"
-            type="number"
-            placeholder="0"
-            min={0}
-            max={100}
-            value={storyPoints ?? ''}
-            onChange={(e) => setStoryPoints(e.target.value ? Number(e.target.value) : undefined)}
+        {/* Compact Interactive Property Pill Bar */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '8px',
+            paddingTop: '12px',
+            borderTop: '1px solid rgba(15, 23, 42, 0.08)',
+          }}
+        >
+          <PillSelect<TaskStatus>
+            value={status}
+            onChange={setStatus}
+            isActive
+            options={[
+              { value: 'TODO', label: 'To Do' },
+              { value: 'IN_PROGRESS', label: 'In Progress' },
+              { value: 'DONE', label: 'Done' },
+            ]}
           />
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-subtle)', textTransform: 'uppercase' }}>
-              Assignee
-            </label>
-            <div ref={assigneeRef} style={{ position: 'relative' }}>
-              <button
-                type="button"
-                onClick={() => setIsAssigneeOpen((prev) => !prev)}
-                style={{
-                  width: '100%',
-                  height: '36px',
-                  padding: '0 12px',
-                  backgroundColor: '#FAFBFC',
-                  border: isAssigneeOpen ? '1px solid var(--color-primary)' : '1px solid var(--border-default)',
-                  borderRadius: 'var(--radius-sm)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  cursor: 'pointer',
-                  transition: 'var(--transition-fast)',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  {currentAssignee ? (
-                    <>
-                      <Avatar name={currentAssignee.name} avatarUrl={currentAssignee.avatar} size={22} />
-                      <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-heading)' }}>
-                        {currentAssignee.name}
-                        {activeProject?.leadId?._id === currentAssignee._id && (
-                          <span style={{ fontSize: '10px', color: 'var(--color-primary)', fontWeight: 700, marginLeft: '6px' }}>
-                            (Lead)
-                          </span>
-                        )}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <div style={{ width: '22px', height: '22px', borderRadius: '50%', backgroundColor: '#E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B' }}>
-                        <UserIcon size={12} />
-                      </div>
-                      <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-                        Belum Ditugaskan (Unassigned)
-                      </span>
-                    </>
-                  )}
-                </div>
-                <ChevronDown size={14} color="var(--text-subtle)" style={{ transform: isAssigneeOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s ease' }} />
-              </button>
+          <PillSelect<IssueType>
+            value={issueType}
+            onChange={setIssueType}
+            options={[
+              { value: 'TASK', label: 'Task', icon: <IssueTypeBadge issueType="TASK" showLabel={false} size={13} /> },
+              { value: 'STORY', label: 'Story', icon: <IssueTypeBadge issueType="STORY" showLabel={false} size={13} /> },
+              { value: 'BUG', label: 'Bug', icon: <IssueTypeBadge issueType="BUG" showLabel={false} size={13} /> },
+            ]}
+          />
 
-              {isAssigneeOpen && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: '100%',
-                    left: 0,
-                    right: 0,
-                    marginTop: '4px',
-                    backgroundColor: '#FFFFFF',
-                    borderRadius: 'var(--radius-sm)',
-                    boxShadow: 'var(--shadow-lg)',
-                    border: '1px solid var(--border-default)',
-                    zIndex: 1000,
-                    maxHeight: '220px',
-                    overflowY: 'auto',
-                    padding: '4px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '2px',
+          <PillSelect<TaskPriority>
+            value={priority}
+            onChange={setPriority}
+            options={[
+              { value: 'HIGHEST', label: 'Highest', icon: <PriorityBadge priority="HIGHEST" showLabel={false} size={13} /> },
+              { value: 'HIGH', label: 'High', icon: <PriorityBadge priority="HIGH" showLabel={false} size={13} /> },
+              { value: 'MEDIUM', label: 'Medium', icon: <PriorityBadge priority="MEDIUM" showLabel={false} size={13} /> },
+              { value: 'LOW', label: 'Low', icon: <PriorityBadge priority="LOW" showLabel={false} size={13} /> },
+            ]}
+          />
+
+          {/* Assignee Pill Popover */}
+          <div ref={assigneeRef} style={{ position: 'relative', display: 'inline-flex' }}>
+            <button
+              type="button"
+              className={`wf-pill-btn${currentAssignee ? ' is-active' : ''}`}
+              onClick={() => setIsAssigneeOpen((prev) => !prev)}
+            >
+              {currentAssignee ? (
+                <>
+                  <Avatar name={currentAssignee.name} avatarUrl={currentAssignee.avatar} size={16} />
+                  <span>{currentAssignee.name.split(' ')[0]}</span>
+                </>
+              ) : (
+                <>
+                  <UserIcon size={12} />
+                  <span>Assignee</span>
+                </>
+              )}
+              <ChevronDown size={12} style={{ opacity: 0.65 }} />
+            </button>
+
+            {isAssigneeOpen && (
+              <div className="wf-popover" style={{ minWidth: '210px', maxHeight: '220px', overflowY: 'auto' }}>
+                <button
+                  type="button"
+                  className={`wf-popover-item${!assigneeId ? ' is-selected' : ''}`}
+                  onClick={() => {
+                    setAssigneeId('');
+                    setIsAssigneeOpen(false);
                   }}
                 >
-                  <div
-                    onClick={() => {
-                      setAssigneeId('');
-                      setIsAssigneeOpen(false);
-                    }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '8px 10px',
-                      borderRadius: '4px',
-                      cursor: 'pointer',
-                      backgroundColor: !assigneeId ? 'var(--bg-surface-hover)' : 'transparent',
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = !assigneeId ? 'var(--bg-surface-hover)' : 'transparent')}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <div style={{ width: '20px', height: '20px', borderRadius: '50%', backgroundColor: '#E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B' }}>
-                        <UserIcon size={11} />
-                      </div>
-                      <span style={{ fontSize: '13px', color: 'var(--text-body)' }}>Unassigned</span>
-                    </div>
-                    {!assigneeId && <Check size={14} color="var(--color-primary)" />}
-                  </div>
-
-                  {activeProject?.leadId && (
-                    <div
-                      onClick={() => {
-                        setAssigneeId(activeProject.leadId._id);
-                        setIsAssigneeOpen(false);
-                      }}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        padding: '8px 10px',
-                        borderRadius: '4px',
-                        cursor: 'pointer',
-                        backgroundColor: assigneeId === activeProject.leadId._id ? 'var(--bg-surface-hover)' : 'transparent',
-                      }}
-                      onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)')}
-                      onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = assigneeId === activeProject.leadId._id ? 'var(--bg-surface-hover)' : 'transparent')}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <Avatar name={activeProject.leadId.name} avatarUrl={activeProject.leadId.avatar} size={22} />
-                        <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-heading)' }}>
-                          {activeProject.leadId.name} <span style={{ fontSize: '10px', color: 'var(--color-primary)', fontWeight: 700 }}>(Lead)</span>
-                        </span>
-                      </div>
-                      {assigneeId === activeProject.leadId._id && <Check size={14} color="var(--color-primary)" />}
-                    </div>
-                  )}
-
-                  {activeProject?.members.map((member) => (
-                    <div
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                    <UserIcon size={13} />
+                    <span>Unassigned</span>
+                  </span>
+                  {!assigneeId && <Check size={13} />}
+                </button>
+                {allMembers.map((member) => {
+                  const isSelected = assigneeId === member._id;
+                  return (
+                    <button
                       key={member._id}
+                      type="button"
+                      className={`wf-popover-item${isSelected ? ' is-selected' : ''}`}
                       onClick={() => {
                         setAssigneeId(member._id);
                         setIsAssigneeOpen(false);
                       }}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        padding: '8px 10px',
-                        borderRadius: '4px',
-                        cursor: 'pointer',
-                        backgroundColor: assigneeId === member._id ? 'var(--bg-surface-hover)' : 'transparent',
-                      }}
-                      onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)')}
-                      onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = assigneeId === member._id ? 'var(--bg-surface-hover)' : 'transparent')}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <Avatar name={member.name} avatarUrl={member.avatar} size={22} />
-                        <span style={{ fontSize: '13px', color: 'var(--text-heading)' }}>
-                          {member.name}
-                        </span>
-                      </div>
-                      {assigneeId === member._id && <Check size={14} color="var(--color-primary)" />}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                        <Avatar name={member.name} avatarUrl={member.avatar} size={18} />
+                        <span>{member.name}</span>
+                      </span>
+                      {isSelected && <Check size={13} />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
+
+          {/* Due Date Pill */}
+          <label
+            className={`wf-pill-btn${dueDate ? ' is-active' : ''}`}
+            style={{ cursor: 'pointer' }}
+            title="Target selesai (Due Date)"
+          >
+            <Calendar size={12} />
+            <input
+              type="date"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+              style={{
+                border: 'none',
+                background: 'transparent',
+                fontSize: '12px',
+                fontWeight: 500,
+                color: 'inherit',
+                cursor: 'pointer',
+                width: dueDate ? '108px' : '86px',
+              }}
+            />
+          </label>
+
+          {/* Progress % Pill */}
+          <label
+            className={`wf-pill-btn${storyPoints ? ' is-active' : ''}`}
+            title="Progress awal (0-100%)"
+          >
+            <Gauge size={12} />
+            <input
+              type="number"
+              min="0"
+              max="100"
+              placeholder="0%"
+              value={storyPoints === undefined ? '' : storyPoints}
+              onChange={(e) => setStoryPoints(e.target.value ? Math.min(100, Math.max(0, Number(e.target.value))) : undefined)}
+              style={{
+                width: '36px',
+                border: 'none',
+                background: 'transparent',
+                fontSize: '12px',
+                fontWeight: 600,
+                color: 'inherit',
+                textAlign: 'right',
+              }}
+            />
+            <span>%</span>
+          </label>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '12px' }}>
-          <Button type="button" variant="subtle" onClick={onClose}>
+        {/* Footer Actions */}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'flex-end',
+            alignItems: 'center',
+            gap: '8px',
+            paddingTop: '12px',
+            borderTop: '1px solid rgba(15, 23, 42, 0.08)',
+          }}
+        >
+          <Button type="button" variant="ghost" onClick={onClose}>
             Batal
           </Button>
           <Button type="submit" variant="primary" isLoading={isLoading}>
-            Create Issue
+            Buat Issue
           </Button>
         </div>
       </form>

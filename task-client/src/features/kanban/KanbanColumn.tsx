@@ -41,28 +41,23 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
     onDropTask(e, status);
   };
 
+  const STATUS_DOT: Record<TaskStatus, string> = {
+    TODO: '#64748B',
+    IN_PROGRESS: '#3B82F6',
+    DONE: '#10B981',
+  };
+
   return (
     <div
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      style={{
-        flex: 1,
-        minWidth: '290px',
-        maxWidth: '380px',
-        backgroundColor: isDragOver ? '#DEEBFF' : 'var(--bg-column)',
-        borderRadius: 'var(--radius-md)',
-        display: 'flex',
-        flexDirection: 'column',
-        maxHeight: 'calc(100vh - 165px)',
-        border: isDragOver ? '2px dashed var(--color-primary)' : '2px solid transparent',
-        transition: 'var(--transition-fast)',
-      }}
+      className={`wf-column${isDragOver ? ' is-drag-over' : ''}`}
     >
       {/* Column Header */}
       <div
         style={{
-          padding: '12px 14px 8px 14px',
+          padding: '12px 14px 10px 14px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -72,23 +67,32 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <span
             style={{
-              fontSize: '11px',
+              width: '8px',
+              height: '8px',
+              borderRadius: '50%',
+              backgroundColor: STATUS_DOT[status],
+              flexShrink: 0,
+            }}
+          />
+          <span
+            style={{
+              fontSize: '12px',
               fontWeight: 700,
-              color: 'var(--text-subtle)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.06em',
+              color: 'var(--text-heading)',
+              letterSpacing: '0.01em',
             }}
           >
             {title}
           </span>
           <span
+            className="tabular-nums"
             style={{
               fontSize: '11px',
-              fontWeight: 700,
-              backgroundColor: '#DFE1E6',
-              color: 'var(--text-heading)',
+              fontWeight: 600,
+              backgroundColor: 'rgba(15, 23, 42, 0.06)',
+              color: 'var(--text-subtle)',
               padding: '1px 7px',
-              borderRadius: '10px',
+              borderRadius: '999px',
               minWidth: '20px',
               textAlign: 'center',
             }}

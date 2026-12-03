@@ -7,9 +7,11 @@ import { api } from '../../api/apiClient';
 import { useProject } from '../../context/ProjectContext';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { Search, Plus, Layers, Filter, X, ChevronDown } from 'lucide-react';
+import { Search, Plus, Layers, Filter, X } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Avatar } from '../../components/ui/Avatar';
+import { PillSelect } from '../../components/ui/PillSelect';
+import { IssueTypeBadge, PriorityBadge } from '../../components/ui/Badge';
 
 import { BoardSkeleton } from '../../components/ui/Skeleton';
 import { getUniqueProjectMembers } from '../../utils/projectHelpers';
@@ -347,64 +349,32 @@ export const KanbanBoard: React.FC<{ isCreateTaskOpen: boolean; setIsCreateTaskO
             ))}
           </div>
 
-          {/* Issue Type Select Filter */}
-          <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-            <select
-              value={selectedType}
-              onChange={(e) => setSelectedType(e.target.value as IssueType | '')}
-              style={{
-                height: '32px',
-                padding: '0 26px 0 10px',
-                borderRadius: 'var(--radius-sm)',
-                fontSize: '12px',
-                backgroundColor: selectedType ? 'var(--color-primary-light)' : '#FFFFFF',
-                border: selectedType ? '1px solid var(--color-primary)' : '1px solid var(--border-default)',
-                color: selectedType ? 'var(--color-primary)' : 'var(--text-body)',
-                fontWeight: selectedType ? 600 : 400,
-                outline: 'none',
-                appearance: 'none',
-                cursor: 'pointer',
-              }}
-            >
-              <option value="">Semua Tipe</option>
-              <option value="TASK">Task</option>
-              <option value="STORY">Story</option>
-              <option value="BUG">Bug</option>
-            </select>
-            <div style={{ position: 'absolute', right: '8px', pointerEvents: 'none', display: 'flex', alignItems: 'center', color: selectedType ? 'var(--color-primary)' : 'var(--text-subtle)' }}>
-              <ChevronDown size={12} />
-            </div>
-          </div>
+          {/* Issue Type Pill Filter */}
+          <PillSelect<IssueType | ''>
+            value={selectedType}
+            onChange={setSelectedType}
+            isActive={!!selectedType}
+            options={[
+              { value: '', label: 'Semua Tipe' },
+              { value: 'TASK', label: 'Task', icon: <IssueTypeBadge issueType="TASK" showLabel={false} size={13} /> },
+              { value: 'STORY', label: 'Story', icon: <IssueTypeBadge issueType="STORY" showLabel={false} size={13} /> },
+              { value: 'BUG', label: 'Bug', icon: <IssueTypeBadge issueType="BUG" showLabel={false} size={13} /> },
+            ]}
+          />
 
-          {/* Priority Select Filter */}
-          <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-            <select
-              value={selectedPriority}
-              onChange={(e) => setSelectedPriority(e.target.value as TaskPriority | '')}
-              style={{
-                height: '32px',
-                padding: '0 26px 0 10px',
-                borderRadius: 'var(--radius-sm)',
-                fontSize: '12px',
-                backgroundColor: selectedPriority ? 'var(--color-primary-light)' : '#FFFFFF',
-                border: selectedPriority ? '1px solid var(--color-primary)' : '1px solid var(--border-default)',
-                color: selectedPriority ? 'var(--color-primary)' : 'var(--text-body)',
-                fontWeight: selectedPriority ? 600 : 400,
-                outline: 'none',
-                appearance: 'none',
-                cursor: 'pointer',
-              }}
-            >
-              <option value="">Semua Prioritas</option>
-              <option value="HIGHEST">Highest</option>
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="LOW">Low</option>
-            </select>
-            <div style={{ position: 'absolute', right: '8px', pointerEvents: 'none', display: 'flex', alignItems: 'center', color: selectedPriority ? 'var(--color-primary)' : 'var(--text-subtle)' }}>
-              <ChevronDown size={12} />
-            </div>
-          </div>
+          {/* Priority Pill Filter */}
+          <PillSelect<TaskPriority | ''>
+            value={selectedPriority}
+            onChange={setSelectedPriority}
+            isActive={!!selectedPriority}
+            options={[
+              { value: '', label: 'Semua Prioritas' },
+              { value: 'HIGHEST', label: 'Highest', icon: <PriorityBadge priority="HIGHEST" showLabel={false} size={13} /> },
+              { value: 'HIGH', label: 'High', icon: <PriorityBadge priority="HIGH" showLabel={false} size={13} /> },
+              { value: 'MEDIUM', label: 'Medium', icon: <PriorityBadge priority="MEDIUM" showLabel={false} size={13} /> },
+              { value: 'LOW', label: 'Low', icon: <PriorityBadge priority="LOW" showLabel={false} size={13} /> },
+            ]}
+          />
 
           {/* Clear Filters Button */}
           {hasActiveFilters && (
